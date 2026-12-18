@@ -1,6 +1,6 @@
 # latex-ppt-slide
 
-IBM Bob 用のスキルです。LuaLaTeX (Beamer) を使って、学術論文調ではない **PowerPoint 風のビジネス・技術プレゼンテーション（16:9 PDF）** を生成・ビルドし、PNG 化して視覚的にレイアウトを検証します。
+IBM Bob / Claude Code 用のスキルです。LuaLaTeX (Beamer) を使って、学術論文調ではない **PowerPoint 風のビジネス・技術プレゼンテーション（16:9 PDF）** を生成・ビルドし、PNG 化して視覚的にレイアウトを検証します。
 
 - 章ラベル ＋ タイトル ＋ 結論リード文の3層ヘッダ
 - フラットカード（`pptcard`）・KPI ボックス（`\kpibox`）などのコンポーネント
@@ -9,16 +9,71 @@ IBM Bob 用のスキルです。LuaLaTeX (Beamer) を使って、学術論文調
 
 ## インストール
 
-プロジェクトの `.bob/skills/` 配下に配置します。図の生成に子スキル `typst-fletcher-diagram` を使うため、**両方を導入してください**。
+図の生成に子スキル `typst-fletcher-diagram` を使うため、**必ず両方を同じ場所に導入してください**。
+
+### グローバルに導入する（全プロジェクト共通・IBM Bob + Claude Code）
+
+Mac 上のすべてのプロジェクトで、IBM Bob と Claude Code の両方から使えるようにする手順です。
+
+| ツール | グローバルなスキル置き場 |
+| --- | --- |
+| IBM Bob | `~/.bob/skills/<スキル名>/SKILL.md` |
+| Claude Code | `~/.claude/skills/<スキル名>/SKILL.md` |
+
+実体は `~/.bob/skills/` に clone し、Claude Code 側にはそこへのシンボリックリンクを張ります（Claude Code はスキルディレクトリのシンボリックリンクに対応しています）。
+実体が1か所なので、更新は `git pull` 1回で両方に反映されます。
+
+#### 1. 導入
 
 ```bash
-# git submodule で導入する場合
+mkdir -p ~/.bob/skills ~/.claude/skills
+
+for s in latex-ppt-slide typst-fletcher-diagram; do
+  # IBM Bob: 実体を clone
+  [ -d ~/.bob/skills/$s ] || git clone https://github.com/matsumon-development/$s.git ~/.bob/skills/$s
+  # Claude Code: シンボリックリンクを作成
+  [ -e ~/.claude/skills/$s ] || ln -s ~/.bob/skills/$s ~/.claude/skills/$s
+done
+```
+
+#### 2. 確認
+
+```bash
+ls -l ~/.bob/skills ~/.claude/skills
+cat ~/.claude/skills/latex-ppt-slide/SKILL.md | head -5   # リンク経由で読めること
+```
+
+- **IBM Bob**: 任意のプロジェクトで新しいタスクを開始し、「使い方」にある依頼をして `latex-ppt-slide` スキルが使われることを確認します（使われない場合は Bob を再起動）。
+- **Claude Code**: 新しいセッションを開始し、`/latex-ppt-slide` が補完候補に出ることを確認します。起動中のセッションで反映されない場合は `/reload-skills` を実行します。
+
+#### 3. 更新
+
+```bash
+for s in latex-ppt-slide typst-fletcher-diagram; do git -C ~/.bob/skills/$s pull --ff-only; done
+```
+
+#### 4. アンインストール
+
+```bash
+for s in latex-ppt-slide typst-fletcher-diagram; do
+  rm ~/.claude/skills/$s        # シンボリックリンクのみ削除
+  rm -rf ~/.bob/skills/$s
+done
+```
+
+#### 補足
+
+- **プロジェクトにも同じ名前のスキルがある場合**: IBM Bob はプロジェクト（`.bob/skills/`）側を、Claude Code は個人（`~/.claude/skills/`）側を優先します。プロジェクトで submodule として固定したバージョンを使いたい場合は、Claude Code ではグローバル側が使われる点に注意してください。
+- **会社支給の Mac で GitHub に接続できない場合**: プロキシ設定（`git config --global http.proxy ...`）が必要か、社内の情報システム部門に確認してください。公開リポジトリなので、clone に GitHub の認証は不要です。
+- **シンボリックリンクを使えない・使いたくない場合**: Claude Code 側にも直接 clone してください（`git clone https://github.com/matsumon-development/<スキル名>.git ~/.claude/skills/<スキル名>`）。この場合、更新はそれぞれで `git pull` します。
+
+### プロジェクト単位で導入する（IBM Bob）
+
+特定のプロジェクトでだけ使う場合は、プロジェクトの `.bob/skills/` に配置します。Claude Code で使う場合は `.bob` を `.claude` に読み替えてください。
+
+```bash
 git submodule add https://github.com/matsumon-development/latex-ppt-slide.git .bob/skills/latex-ppt-slide
 git submodule add https://github.com/matsumon-development/typst-fletcher-diagram.git .bob/skills/typst-fletcher-diagram
-
-# 単純にコピーする場合
-git clone https://github.com/matsumon-development/latex-ppt-slide.git .bob/skills/latex-ppt-slide
-git clone https://github.com/matsumon-development/typst-fletcher-diagram.git .bob/skills/typst-fletcher-diagram
 ```
 
 ## 必要なツール
@@ -44,7 +99,7 @@ sudo apt install -y texlive-luatex texlive-lang-japanese texlive-latex-extra \
 
 ## 使い方
 
-Bob に次のように依頼すると、このスキルが使われます。
+IBM Bob / Claude Code に次のように依頼すると、このスキルが使われます。
 
 - 「このメモをもとにスライドを作って」
 - 「プレゼン資料を LaTeX で作成して」
