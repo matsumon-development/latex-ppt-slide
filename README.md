@@ -11,6 +11,25 @@ IBM Bob / Claude Code 用のスキルです。LuaLaTeX (Beamer) を使って、�
 
 図の生成に子スキル `typst-fletcher-diagram` を使うため、**必ず両方を同じ場所に導入してください**。
 
+### Claude Code / IBM Bob にセットアップを任せる
+
+このリポジトリには、セットアップ手順をエージェント向けに書いた `AGENTS.md`（IBM Bob が自動で読み込む）と `CLAUDE.md`（Claude Code が自動で読み込む。中身は `AGENTS.md` を取り込むだけ）があります。
+
+```bash
+git clone https://github.com/matsumon-development/latex-ppt-slide.git
+cd latex-ppt-slide
+claude   # Claude Code の場合。IBM Bob の場合はこのフォルダを Bob で開く
+```
+
+開いたら「セットアップして」と依頼すると、エージェントが以下を行います。既存ファイルの上書き、ツールのインストール、削除の前には確認を求めます。
+
+1. `~/.bob/skills/` への clone と、`~/.claude/skills/` へのシンボリックリンク作成
+2. 依存ツール（LuaLaTeX / Typst / Poppler）の確認と、不足している場合のインストール提案
+3. 一時ディレクトリでのビルドによる動作確認
+
+clone したこのフォルダは、セットアップが終われば削除してかまいません（実体は `~/.bob/skills/` にあります）。
+手動で導入する場合は、以下の手順を参照してください。
+
 ### グローバルに導入する（全プロジェクト共通・IBM Bob + Claude Code）
 
 Mac 上のすべてのプロジェクトで、IBM Bob と Claude Code の両方から使えるようにする手順です。
