@@ -27,7 +27,7 @@ allowed-tools: Read Write Edit Skill Bash(lualatex *) Bash(pdftoppm *) Bash(mkdi
    - 並列要素は `columns` 環境とフラットカード（`pptcard`）で2〜3カラムに並べる。
    - 数値成果・比較データは `kpibox` や `booktabs` を使ったクリーンな表にする。
    - **システムアーキテクチャ図・コンポーネント図・ネットワーク構成図・複雑な処理フローが必要な場合**：
-     - 必ず **`Skill` ツールで `typst-fletcher-diagram` スキルを呼び出し**、`figures/<diagram_name>.pdf` を生成させる。
+     - 必ず **`typst-fletcher-diagram` スキルを使って**、`figures/<diagram_name>.pdf` を生成する（Claude Code では `Skill` ツールで呼び出す。IBM Bob などスキルを呼び出すツールが無い環境では、同じスキルディレクトリ内の `../typst-fletcher-diagram/SKILL.md` を読み込んでその手順に従う）。
      - 2〜3個の箱を並べるだけの極めて単純な概念図や表紙装飾のみ、スライド内のインライン `TikZ` を使用する。
 5. **カラーパレットの統制（3色ルール）**
    - **ベース（背景）**: 白（`#FFFFFF`）およびカード内薄灰（`#F8FAFC`）
@@ -92,8 +92,9 @@ allowed-tools: Read Write Edit Skill Bash(lualatex *) Bash(pdftoppm *) Bash(mkdi
 \setlength{\leftmargini}{1.2em}
 
 % 章・セクション表示用アイブロウ（任意で各フレーム前に更新）
-\newcommand{\currenteyebrow}{}
-\newcommand{\sectioneyebrow}[1]{\renewcommand{\currenteyebrow}{#1}}
+% \ifx\currenteyebrow\empty で空判定するため、\long でない * 付きで定義する
+\newcommand*{\currenteyebrow}{}
+\newcommand*{\sectioneyebrow}[1]{\renewcommand*{\currenteyebrow}{#1}}
 
 % スライドタイトル（アイブロウ + タイトル + アクセント下線）
 \setbeamertemplate{frametitle}{%
@@ -102,9 +103,9 @@ allowed-tools: Read Write Edit Skill Bash(lualatex *) Bash(pdftoppm *) Bash(mkdi
     \ifx\currenteyebrow\empty\else
       {\fontsize{8.5}{11}\selectfont\bfseries\color{Accent}\currenteyebrow}\par\vspace{0.15em}%
     \fi
-    {\fontsize{17}{21}\selectfont\bfseries\color{TextMain}\insertframetitle}%
+    {\fontsize{17}{21}\selectfont\bfseries\color{TextMain}\insertframetitle\par}%
     \vspace{0.35em}%
-    \hrule height 1.2pt \color{Accent}%
+    {\color{Accent}\hrule height 1.2pt}%
   \end{beamercolorbox}%
   \vspace{0.2em}%
 }
@@ -143,15 +144,16 @@ allowed-tools: Read Write Edit Skill Bash(lualatex *) Bash(pdftoppm *) Bash(mkdi
 }
 
 % コンポーネント3: KPI数値強調ボックス
-\newcommand{\kpibox}[3]{%
+% \kpibox[幅]{ラベル}{数値}{補足}（幅の既定値は \linewidth。横並びは columns 環境の各カラムに1つずつ置く）
+\newcommand{\kpibox}[4][\linewidth]{%
   \begin{tcolorbox}[
-    enhanced, colback=AccentSoft, colframe=Accent,
+    enhanced, width=#1, colback=AccentSoft, colframe=Accent,
     boxrule=0.6pt, arc=3pt, left=8pt, right=8pt, top=8pt, bottom=8pt,
     halign=center
   ]
-    {\fontsize{9}{11}\selectfont\bfseries\color{TextMuted}#1}\par\vspace{0.2em}
-    {\fontsize{22}{26}\selectfont\bfseries\color{Accent}#2}\par\vspace{0.2em}
-    {\fontsize{8.5}{11}\selectfont\color{TextMain}#3}
+    {\fontsize{9}{11}\selectfont\bfseries\color{TextMuted}#2}\par\vspace{0.2em}
+    {\fontsize{22}{26}\selectfont\bfseries\color{Accent}#3}\par\vspace{0.2em}
+    {\fontsize{8.5}{11}\selectfont\color{TextMain}#4}
   \end{tcolorbox}%
 }
 ```
@@ -165,7 +167,14 @@ allowed-tools: Read Write Edit Skill Bash(lualatex *) Bash(pdftoppm *) Bash(mkdi
 - **表紙スライド（`[plain]`）**: 左寄せの大きなタイトル（`26pt` 太字）＋サブタイトル＋日付・発表者名。左端にアクセントカラーの縦帯（`TikZ`）を1本入れて引き締める。表紙直後の本編開始時に `\sectioneyebrow{...}` を設定する。
 - **比較・対比スライド**: `columns` 環境で左右2カラム（`0.48\textwidth` ずつ）に分割し、それぞれ `pptcard` で囲む。
 - **3要素の並列スライド**: `columns` 環境で3カラム（`0.31\textwidth` ずつ）にし、番号バッジ（`01`, `02`, `03`）を見出しに付ける。
-- **定量成果・サマリースライド**: 上段に3つの `\kpibox` を横並び配置し、下段に背景・要因の解説カードを置く。
+- **定量成果・サマリースライド**: 上段に3つの `\kpibox` を横並び配置し、下段に背景・要因の解説カードを置く。`\kpibox` は既定で行幅いっぱいに広がるため、横並びにするときは `columns` 環境の各カラム（`0.31\textwidth` ずつ）に1つずつ置く。
+  ```latex
+  \begin{columns}[T, onlytextwidth]
+    \column{0.31\textwidth}\kpibox{処理時間}{-42\%}{夜間バッチの平均}
+    \column{0.31\textwidth}\kpibox{障害件数}{3→0}{直近四半期}
+    \column{0.31\textwidth}\kpibox{運用工数}{-25h}{月あたり}
+  \end{columns}
+  ```
 - **アーキテクチャ・図解スライド（`typst-fletcher-diagram` 連携）**:
   - **全面図解型**: コンポーネント数や矢印ラベルが多い図に使用。スライド中央に `figures/<diagram_name>.pdf` を配置する（`height=0.62\textheight` 目安）。
   - **左図・右解説型**: 比較的コンパクトな図に使用。左側（`0.62\textwidth`）に `figures/<diagram_name>.pdf`、右側（`0.35\textwidth`）に「設計のポイント」をまとめた `pptcard` を配置する。
@@ -180,8 +189,8 @@ allowed-tools: Read Write Edit Skill Bash(lualatex *) Bash(pdftoppm *) Bash(mkdi
    - スライド全枚の「章アイブロウ」「タイトル」「リード文」「レイアウト種別」を設計する。
    - アーキテクチャ図・構成図が必要なスライドを洗い出し、図ごとにファイル名（`figures/<diagram_name>.pdf`）と配置枠サイズ（全面型か左右分割型か）を決める。
 2. **子スキル `typst-fletcher-diagram` の呼び出し（図の先行生成）**
-   - 図が必要なスライドがある場合、`.tex` を書く前に **`Skill` ツールで `typst-fletcher-diagram` を呼び出す**。
-   - 呼び出し時には、図に登場する全コンポーネント・インタフェース・矢印ラベル・グループ枠・凡例・目標サイズ（例：`135mm × 54mm`）・出力先（`figures/<diagram_name>.pdf`）を漏れなく渡す。
+   - 図が必要なスライドがある場合、`.tex` を書く前に **`typst-fletcher-diagram` スキルを使って図を生成する**（呼び出し方は「1. デザイン・レイアウト原則」の 4 を参照）。
+   - 図の作成にあたっては、図に登場する全コンポーネント・インタフェース・矢印ラベル・グループ枠・凡例・目標サイズ（例：`135mm × 54mm`）・出力先（`figures/<diagram_name>.pdf`）を漏れなく渡す。
    - 子スキルの完了後、`figures/<diagram_name>.pdf` が生成されていることを確認する。
 3. **LuaLaTeX コンパイル（2回実行）**
    - 相互参照や総ページ数（`\inserttotalframenumber`）を確定させるため2回実行する。
@@ -201,4 +210,4 @@ allowed-tools: Read Write Edit Skill Bash(lualatex *) Bash(pdftoppm *) Bash(mkdi
      - スライド下部に不自然な巨大空白や極端な詰め込みがないか
    - レイアウト崩れを発見した場合は `.tex`（または子スキル経由で `.typ`）を修正し、再コンパイル・再画像化を行って問題が解消されたことを確認する。
 5. **クリーンアップと完了報告**
-   - 一時生成した `preview_page-*.png` と LaTeX 補助ファイル（`.aux`, `.log`, `.nav`, `.out`, `.snm`, `.toc`）を削除し、成果物である `slides.tex`・`slides.pdf`・`figures/` を残して完了報告する。
+   - 一時生成した `preview_page-*.png` と LaTeX 補助ファイル（`.aux`, `.log`, `.nav`, `.out`, `.snm`, `.toc`, `.vrb`）を削除し、成果物である `slides.tex`・`slides.pdf`・`figures/` を残して完了報告する。
