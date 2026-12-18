@@ -130,13 +130,68 @@ cd - >/dev/null && rm -rf "$T"
 - `warning: unknown font family` は、フォールバック候補のフォントが入っていないという警告なので無視してよい。
 - 確認が終わったら一時ディレクトリを削除する。
 
-### 6. 完了報告
+### 6. 共通指示ファイルの設定（任意）
+
+スキルが確実に選ばれるよう、全プロジェクト共通の指示ファイルに、スキルを使う場面を登録する。**この手順は任意なので、内容を提示し、実行してよいかユーザーに確認してから** 行う。
+
+| ツール | 全プロジェクト共通の指示 | このスキルでの扱い |
+| --- | --- | --- |
+| IBM Bob | `~/.bob/rules/` 配下の `.md`（自動で読み込まれる） | `~/.bob/rules/<スキル名>.md` を作成する（実体） |
+| Claude Code | `~/.claude/CLAUDE.md` | 実体を取り込む `@~/.bob/rules/<スキル名>.md` の1行を追記する |
+
+#### 6-1. 既存の状態を確認する
+
+```bash
+ls -la ~/.bob/rules 2>/dev/null
+cat ~/.claude/CLAUDE.md 2>/dev/null
+```
+- `~/.bob/rules/<スキル名>.md` がすでにあり、中身が下記と異なる場合は、差分を示してユーザーに確認する。
+- `~/.claude/CLAUDE.md` の既存の内容は**変更・削除しない**。末尾に追記するだけにする。
+
+#### 6-2. ルールファイルを作成する
+
+```bash
+mkdir -p ~/.bob/rules
+cat > ~/.bob/rules/latex-ppt-slide.md <<'EOF'
+# latex-ppt-slide スキル
+
+- 「スライド」「プレゼン資料」「発表資料」の作成を頼まれたら、PowerPoint 生成ライブラリや HTML スライドなどではなく `latex-ppt-slide` スキルを使う。
+- スライドのアクセントカラーは、特に指定がなければ `#1D4ED8` とする。
+EOF
+cat > ~/.bob/rules/typst-fletcher-diagram.md <<'EOF'
+# typst-fletcher-diagram スキル
+
+- アーキテクチャ図・システム構成図・ネットワーク図・処理フロー図を頼まれたら、`typst-fletcher-diagram` スキルを使う。
+- PowerPoint や Word に貼る用途の場合は、PDF に加えて SVG（`typst compile <file>.typ <file>.svg`）も出力する。
+EOF
+```
+
+#### 6-3. Claude Code の `~/.claude/CLAUDE.md` に取り込みの行を追記する
+
+すでに同じ行がある場合は何もしない。
+
+```bash
+touch ~/.claude/CLAUDE.md
+# 末尾が改行で終わっていない場合は改行を補う
+[ -s ~/.claude/CLAUDE.md ] && [ -n "$(tail -c1 ~/.claude/CLAUDE.md)" ] && echo >> ~/.claude/CLAUDE.md
+for s in latex-ppt-slide typst-fletcher-diagram; do
+  grep -qxF "@~/.bob/rules/$s.md" ~/.claude/CLAUDE.md || echo "@~/.bob/rules/$s.md" >> ~/.claude/CLAUDE.md
+done
+```
+
+#### 6-4. ユーザーに、次のような個人・会社のルールも共通指示に加えたいか尋ねる希望があれば、`~/.bob/rules/common.md` に書き、同じ方法で `~/.claude/CLAUDE.md` から取り込む。**エージェントの判断で勝手に追加しない。**
+
+- 回答・ドキュメントの言語（例：日本語で書く）
+- 社外秘の情報を外部サービスへ送らない、などの社内ルール
+
+### 7. 完了報告
 
 ユーザーに次の内容を報告する。
 
 - 導入したスキルと配置先（Bob 用は実体、Claude Code 用はリンク）
 - 依存ツールの状況（導入済み / 今回インストール / 未導入）
 - スモークテストの結果
+- 共通指示ファイルの設定内容（実施した場合）
 - 反映方法:
   - **IBM Bob**: 新しいタスクを開始する（反映されない場合は Bob を再起動）
   - **Claude Code**: 新しいセッションを開始するか、起動中のセッションで `/reload-skills` を実行する
@@ -155,6 +210,9 @@ for s in latex-ppt-slide typst-fletcher-diagram; do git -C ~/.bob/skills/$s pull
 for s in latex-ppt-slide typst-fletcher-diagram; do
   rm ~/.claude/skills/$s        # シンボリックリンクのみ削除
   rm -rf ~/.bob/skills/$s
+  # 共通指示ファイル（手順 6 を実施した場合）
+  rm -f ~/.bob/rules/$s.md
+  [ -f ~/.claude/CLAUDE.md ] && sed -i '' "\|^@~/.bob/rules/$s.md\$|d" ~/.claude/CLAUDE.md
 done
 ```
 

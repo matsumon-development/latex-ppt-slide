@@ -26,6 +26,7 @@ claude   # Claude Code の場合。IBM Bob の場合はこのフォルダを Bob
 1. `~/.bob/skills/` への clone と、`~/.claude/skills/` へのシンボリックリンク作成
 2. 依存ツール（LuaLaTeX / Typst / Poppler）の確認と、不足している場合のインストール提案
 3. 一時ディレクトリでのビルドによる動作確認
+4. （任意）全プロジェクト共通の指示ファイルへの、スキルを使う場面の登録（Bob: `~/.bob/rules/<スキル名>.md`、Claude Code: `~/.claude/CLAUDE.md` から `@~/.bob/rules/<スキル名>.md` で取り込み）
 
 clone したこのフォルダは、セットアップが終われば削除してかまいません（実体は `~/.bob/skills/` にあります）。
 手動で導入する場合は、以下の手順を参照してください。
@@ -79,6 +80,12 @@ for s in latex-ppt-slide typst-fletcher-diagram; do
   rm -rf ~/.bob/skills/$s
 done
 ```
+
+#### 5. 共通指示ファイルへの登録（任意）
+
+スキルが確実に選ばれるよう、全プロジェクト共通の指示ファイルに、スキルを使う場面を書いておけます。IBM Bob は `~/.bob/rules/` 配下の `.md` を、Claude Code は `~/.claude/CLAUDE.md` を、すべてのプロジェクトで読み込みます。
+実体を `~/.bob/rules/<スキル名>.md` に置き、`~/.claude/CLAUDE.md` に `@~/.bob/rules/<スキル名>.md` の1行を追記すると、両方から同じ内容が読み込まれます。
+具体的なコマンドとファイルの内容は、[AGENTS.md](AGENTS.md) の「6. 共通指示ファイルの設定」を参照してください。
 
 #### 補足
 
