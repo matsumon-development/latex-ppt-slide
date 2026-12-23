@@ -7,6 +7,33 @@ IBM Bob / Claude Code / Antigravity CLI 用のスキルです。LuaLaTeX (Beamer
 - 情報密度・余白・3色ルールによるオーバーフロー防止
 - アーキテクチャ図は子スキル [typst-fletcher-diagram](https://github.com/matsumon-development/typst-fletcher-diagram) に委譲してベクター PDF で埋め込み
 
+## 前提となるツール
+
+スキルを使う前に、次のツールが必要です。入っていないものはインストールしてください（導入後は `doctor.py` で確認できます。「インストール」の節を参照）。
+
+| ツール | 用途 | macOS | Windows |
+| --- | --- | --- | --- |
+| Git | スキルの clone・更新 | `xcode-select --install` | `winget install --id Git.Git` |
+| Python 3.9 以降 | スクリプト（`init.py` / `build.py` / `doctor.py`）の実行。標準ライブラリのみ使用 | `xcode-select --install`（標準の `python3` は 3.9） | `winget install --id Python.Python.3.12` |
+| TeX Live（LuaLaTeX） | スライドのビルド | `brew install --cask mactex-no-gui` | [install-tl-windows.exe](https://tug.org/texlive/windows.html) |
+| [Typst](https://github.com/typst/typst) | 子スキルでの図の生成（PNG 化も含む） | `brew install typst` | `winget install --id Typst.Typst` |
+| Poppler（`pdftoppm`）または Ghostscript | PDF → PNG 変換（視覚チェック） | `brew install poppler` | 不要（TeX Live 付属の `rungs` を使う） |
+| 日本語フォント | 図の日本語表示 | 不要（ヒラギノ角ゴが標準） | 不要（Yu Gothic が標準） |
+
+- **TeX Live の中身**: `luatexja`・原ノ味フォント・`beamer`・`tcolorbox`・`booktabs`・`kvoptions`・`latexmk` を使います。MacTeX や TeX Live の標準インストールにはすべて含まれます。容量を絞ってインストールした場合は、`doctor.py` が足りないものを表示します。
+- **インストールの前提**: macOS の `brew` には [Homebrew](https://brew.sh/) が、Windows の `winget` には App Installer が必要です（winget は Windows 10 / 11 に標準で入っています）。
+- **自分で実行が必要なもの**: MacTeX は `sudo` が必要なため、エージェントからはインストールできません。自分のターミナルで実行してください。Windows の TeX Live もインストーラーを自分で操作します。
+- **ネットワーク**: 初めて図をビルドするときに、Typst が Fletcher パッケージをダウンロードします。
+
+```bash
+# Ubuntu / Debian
+sudo apt install -y texlive-luatex texlive-lang-japanese texlive-latex-extra \
+  texlive-pictures texlive-fonts-recommended poppler-utils fonts-noto-cjk
+# Typst: https://github.com/typst/typst/releases
+```
+
+詳しい導入手順・トラブルシューティングは [general-presentation の README](https://github.com/matsumon-development/general-presentation#環境構築) を参照してください。
+
 ## インストール
 
 図の生成に子スキル `typst-fletcher-diagram` を使うため、**必ず両方を同じ場所に導入してください**。
@@ -136,37 +163,6 @@ done
 git submodule add https://github.com/matsumon-development/latex-ppt-slide.git .bob/skills/latex-ppt-slide
 git submodule add https://github.com/matsumon-development/typst-fletcher-diagram.git .bob/skills/typst-fletcher-diagram
 ```
-
-## 必要なツール
-
-| ツール | 用途 |
-| --- | --- |
-| Python 3.9 以降 | スクリプト（ビルド・検査・テンプレートのコピー）の実行。標準ライブラリのみ使用 |
-| TeX Live（LuaLaTeX + `luatexja` + 原ノ味フォント + `beamer` / `tcolorbox` / `booktabs` / `tikz`） | スライドのビルド |
-| [Typst](https://github.com/typst/typst) | 子スキルでの図の生成 |
-| Poppler（`pdftoppm`）または Ghostscript | PDF → PNG 変換（視覚チェック）。Windows では TeX Live 付属の `rungs` を使うので通常は不要 |
-
-```bash
-# macOS
-brew install --cask mactex-no-gui
-brew install typst poppler
-```
-
-```powershell
-# Windows（PowerShell）
-winget install --id Python.Python.3.12
-winget install --id Typst.Typst
-# TeX Live: https://tug.org/texlive/windows.html の install-tl-windows.exe で導入
-```
-
-```bash
-# Ubuntu / Debian
-sudo apt install -y texlive-luatex texlive-lang-japanese texlive-latex-extra \
-  texlive-pictures texlive-fonts-recommended poppler-utils fonts-noto-cjk
-# Typst: https://github.com/typst/typst/releases
-```
-
-詳しい導入手順・トラブルシューティングは [general-presentation の README](https://github.com/matsumon-development/general-presentation#環境構築) を参照してください。
 
 ## 使い方
 
