@@ -1,0 +1,145 @@
+name: test
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: latex-ppt-slide
+
+      - name: 子スキルを取得（同名のブランチがあればそれ、無ければ main）
+        shell: bash
+        run: |
+          b="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          git clone --depth 1 --branch "$b" https://github.com/matsumon-development/typst-fletcher-diagram.git typst-fletcher-diagram \
+            || git clone --depth 1 https://github.com/matsumon-development/typst-fletcher-diagram.git typst-fletcher-diagram
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: typst-community/setup-typst@v4
+
+      - name: 型チェック（mypy --strict。Python 3.9 を対象に確認する）
+        shell: bash
+        run: |
+          python -m pip install --quiet "mypy<2"
+          MYPYPATH=latex-ppt-slide/scripts mypy --strict --python-version 3.9 --explicit-package-bases latex-ppt-slide/scripts/*.py latex-ppt-slide/.github/scripts/*.py
+
+      # TeX Live は公式の install-tl で、スライドのビルドに必要なコレクションだけを入れる
+      - name: TeX Live のプロファイルを作成
+        shell: bash
+        run: |
+          cat > "$RUNNER_TEMP/tl.profile" <<'EOF'
+          selected_scheme scheme-custom
+          collection-basic 1
+          collection-latex 1
+          collection-luatex 1
+          collection-langjapanese 1
+          collection-latexrecommended 1
+          collection-latexextra 1
+          collection-pictures 1
+          collection-binextra 1
+          collection-wintools 1
+          instopt_adjustpath 0
+          tlpdbopt_install_docfiles 0
+          tlpdbopt_install_srcfiles 0
+          EOF
+          sed -i.bak 's/^ *//' "$RUNNER_TEMP/tl.profile"
+
+      # Windows: 既定の C:\texlive\<年> に入れ、PATH には追加しない（build.py / doctor.py が自動で探せることの検証を兼ねる）
+      - name: TeX Live のキャッシュ（Windows）
+        if: runner.os == 'Windows'
+        id: tlcache
+        uses: actions/cache@v4
+        with:
+          path: C:\texlive
+          key: texlive-windows-${{ hashFiles('latex-ppt-slide/.github/workflows/test.yml') }}
+
+      - name: TeX Live をインストール（Windows）
+        if: runner.os == 'Windows' && steps.tlcache.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://mirror.ctan.org/systems/texlive/tlnet/install-tl.zip -OutFile "$env:RUNNER_TEMP\install-tl.zip"
+          Expand-Archive "$env:RUNNER_TEMP\install-tl.zip" -DestinationPath "$env:RUNNER_TEMP\itl"
+          $dir = (Get-ChildItem "$env:RUNNER_TEMP\itl" -Directory)[0].FullName
+          & cmd /c "`"$dir\install-tl-windows.bat`" -no-gui -profile `"$env:RUNNER_TEMP\tl.profile`""
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          Get-ChildItem C:\texlive
+
+      - name: TeX Live のキャッシュ（macOS）
+        if: runner.os == 'macOS'
+        id: tlcache-mac
+        uses: actions/cache@v4
+        with:
+          path: ~/texlive
+          key: texlive-macos-${{ hashFiles('latex-ppt-slide/.github/workflows/test.yml') }}
+
+      - name: TeX Live をインストール（macOS）
+        if: runner.os == 'macOS' && steps.tlcache-mac.outputs.cache-hit != 'true'
+        shell: bash
+        run: |
+          curl -sSL https://mirror.ctan.org/systems/texlive/tlnet/install-tl-unx.tar.gz | tar xz -C "$RUNNER_TEMP"
+          t="$HOME/texlive"
+          printf "TEXDIR %s\nTEXMFLOCAL %s\nTEXMFSYSVAR %s\nTEXMFSYSCONFIG %s\n" "$t" "$t/texmf-local" "$t/texmf-var" "$t/texmf-config" >> "$RUNNER_TEMP/tl.profile"
+          perl "$RUNNER_TEMP"/install-tl-*/install-tl -profile "$RUNNER_TEMP/tl.profile"
+
+      # Intel 版 macOS の Homebrew は Poppler を依存ごとソースからビルドして失敗するため、
+      # CI では conda-forge のビルド済みパッケージを使い、pdftoppm / pdfinfo だけを PATH に置く
+      - name: Poppler を取得（macOS）
+        if: runner.os == 'macOS'
+        uses: mamba-org/setup-micromamba@v2
+        with:
+          environment-name: poppler
+          create-args: poppler
+          init-shell: none
+
+      - name: pdftoppm / pdfinfo を PATH に追加（macOS）
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p "$HOME/popbin"
+          for c in pdftoppm pdfinfo; do ln -sf "$MAMBA_ROOT_PREFIX/envs/poppler/bin/$c" "$HOME/popbin/$c"; done
+          echo "$HOME/popbin" >> "$GITHUB_PATH"
+          "$HOME/popbin/pdftoppm" -v
+
+      - name: TeX Live を PATH に追加（macOS）
+        if: runner.os == 'macOS'
+        shell: bash
+        run: echo "$(ls -d $HOME/texlive/bin/*)" >> "$GITHUB_PATH"
+
+      - name: PDF → PNG 変換に使えるツール（参考）
+        shell: bash
+        run: |
+          for c in pdftoppm gs gswin64c rungs; do command -v $c || true; done
+          ls /c/texlive/*/bin/windows/rungs* 2>/dev/null || true
+
+      - name: doctor.py
+        run: python latex-ppt-slide/scripts/doctor.py
+
+      - name: 通しビルド（init.py → 図 → スライド → 後片付け）
+        run: python latex-ppt-slide/.github/scripts/test_e2e.py latex-ppt-slide typst-fletcher-diagram
+
+      - name: PNG 化のフォールバック（pdftoppm と Ghostscript が無い場合に TeX Live の rungs を使う）
+        if: runner.os == 'Windows'
+        run: python latex-ppt-slide/.github/scripts/test_png_fallback.py latex-ppt-slide
+
+      - name: AGENTS.md の Windows 用セットアップ手順（PowerShell 5.1）
+        if: runner.os == 'Windows'
+        run: >-
+          python latex-ppt-slide/.github/scripts/test_setup_windows.py latex-ppt-slide/AGENTS.md
+          latex-ppt-slide=latex-ppt-slide typst-fletcher-diagram=typst-fletcher-diagram

@@ -1,0 +1,167 @@
+% pptslide.sty — PowerPoint 風 Beamer スタイル（latex-ppt-slide スキル）
+%
+% 使い方（slides.tex と同じディレクトリにこのファイルを置く）:
+%   \documentclass[aspectratio=169, 11pt]{beamer}
+%   \usepackage{pptslide}                 % アクセント色は既定の #1D4ED8
+%   \usepackage[accent=0F766E]{pptslide}  % アクセント色を変える場合（# なしの16進6桁）
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{pptslide}[2026/12/22 PowerPoint-style Beamer style for latex-ppt-slide]
+
+% オプション
+\RequirePackage{kvoptions}
+\SetupKeyvalOptions{family=ppt, prefix=ppt@}
+\DeclareStringOption[1D4ED8]{accent}
+\ProcessKeyvalOptions*
+
+% 日本語・フォント設定（LuaLaTeX）
+\RequirePackage{luatexja}
+\RequirePackage[haranoaji, nfssonly, deluxe]{luatexja-preset}
+\renewcommand{\familydefault}{\sfdefault}
+\renewcommand{\kanjifamilydefault}{\gtdefault}
+
+% パッケージ
+\RequirePackage{graphicx}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{colortbl}
+\RequirePackage[most]{tcolorbox}
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, positioning, shapes.geometric, fit, calc}
+
+% カラー定義（3色ルール: ベース白/薄灰、メイン TextMain、アクセント1色）
+\definecolor{BgLight}{HTML}{F8FAFC}
+\definecolor{TextMain}{HTML}{1E293B}
+\definecolor{TextMuted}{HTML}{64748B}
+\definecolor{BorderGray}{HTML}{CBD5E1}
+\definecolor{Accent}{HTML}{\ppt@accent}
+\def\ppt@defaultaccent{1D4ED8}
+\ifx\ppt@accent\ppt@defaultaccent
+  \definecolor{AccentSoft}{HTML}{EFF6FF}
+\else
+  \colorlet{AccentSoft}{Accent!7!white}
+\fi
+
+% Beamer テーマ初期化（装飾排除）
+\usetheme{default}
+\usecolortheme{default}
+\setbeamertemplate{navigation symbols}{}
+\setbeamercolor{normal text}{fg=TextMain, bg=white}
+\setbeamercolor{structure}{fg=Accent}
+\setbeamertemplate{itemize items}{\textcolor{Accent}{\textbullet}}
+\setlength{\leftmargini}{1.2em}
+
+% フレームの内容を上揃えにする（既定の上下中央だと、タイトルとリード文の間が空く）
+% 個別に中央揃えにしたいフレームは \begin{frame}[c] とする
+\csname beamer@centeredfalse\endcsname
+
+% 章・セクション表示用アイブロウ（任意で各フレーム前に更新）
+% \ifx\currenteyebrow\empty で空判定するため、\long でない * 付きで定義する
+\newcommand*{\currenteyebrow}{}
+\newcommand*{\sectioneyebrow}[1]{\renewcommand*{\currenteyebrow}{#1}}
+
+% スライドタイトル（アイブロウ + タイトル + アクセント下線）
+\setbeamertemplate{frametitle}{%
+  \vspace{0.55em}%
+  \begin{beamercolorbox}[wd=\paperwidth, leftskip=1.8em, rightskip=1.8em]{frametitle}%
+    \ifx\currenteyebrow\empty\else
+      {\fontsize{8.5}{11}\selectfont\bfseries\color{Accent}\currenteyebrow}\par\vspace{0.15em}%
+    \fi
+    {\fontsize{17}{21}\selectfont\bfseries\color{TextMain}\insertframetitle\par}%
+    \vspace{0.35em}%
+    {\color{Accent}\hrule height 1.2pt}%
+  \end{beamercolorbox}%
+  \vspace{0.2em}%
+}
+
+% フッター（左: タイトル/コピーライト、右: ページ番号）
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth, leftskip=1.8em, rightskip=1.8em, dp=0.75em]{footline}%
+    \fontsize{8}{10}\selectfont\color{TextMuted}%
+    \insertshorttitle \hfill \insertframenumber\ / \inserttotalframenumber%
+  \end{beamercolorbox}%
+}
+
+% コンポーネント1: タイトル直下の結論リード文
+% \lead{結論を1〜2行で言い切る文}
+\newcommand{\lead}[1]{%
+  \vspace{-0.15em}%
+  {\fontsize{11.5}{16}\selectfont\color{TextMain}#1}\par%
+  \vspace{0.55em}%
+}
+
+% コンポーネント2: フラットカードボックス（左アクセント線付き）
+% \begin{pptcard}[tcolorbox オプション]{見出し} ... \end{pptcard}
+\newtcolorbox{pptcard}[2][]{%
+  enhanced,
+  colback=BgLight,
+  colframe=BorderGray,
+  coltitle=TextMain,
+  fonttitle=\bfseries\fontsize{11}{14}\selectfont,
+  attach title to upper={\par\vspace{0.3em}},
+  title={#2},
+  boxrule=0.5pt,
+  leftrule=3pt,
+  colbacktitle=BgLight,
+  borderline west={3pt}{0pt}{Accent},
+  arc=2pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  #1
+}
+
+% コンポーネント3: KPI数値強調ボックス
+% \kpibox[幅]{ラベル}{数値}{補足}（幅の既定値は \linewidth。横並びは columns 環境の各カラムに1つずつ置く）
+\newcommand{\kpibox}[4][\linewidth]{%
+  \begin{tcolorbox}[
+    enhanced, width=#1, colback=AccentSoft, colframe=Accent,
+    boxrule=0.6pt, arc=3pt, left=8pt, right=8pt, top=8pt, bottom=8pt,
+    halign=center
+  ]
+    {\fontsize{9}{11}\selectfont\bfseries\color{TextMuted}#2}\par\vspace{0.2em}
+    {\fontsize{22}{26}\selectfont\bfseries\color{Accent}#3}\par\vspace{0.2em}
+    {\fontsize{8.5}{11}\selectfont\color{TextMain}#4}
+  \end{tcolorbox}%
+}
+
+% コンポーネント4: 番号バッジ（3要素の並列スライドの見出し用）
+% \begin{pptcard}{\numbadge{01}\ 見出し}
+\newcommand{\numbadge}[1]{%
+  \tcbox[on line, enhanced, colback=Accent, colupper=white, boxrule=0pt, arc=2pt,
+    left=3pt, right=3pt, top=1pt, bottom=1pt]{\fontsize{9}{11}\selectfont\bfseries #1}%
+}
+
+% コンポーネント5: 図の埋め込み（ファイルが無い場合は破線のプレースホルダを表示）
+% \pptfigure[高さ（\textheight に対する比率）]{figures/<diagram_name>.pdf}（中央揃えで1段落として置く）
+\newcommand{\pptfigure}[2][0.55]{%
+  \par{\centering
+  \IfFileExists{#2}{%
+    \includegraphics[width=\linewidth, height=#1\textheight, keepaspectratio]{#2}%
+  }{%
+    \PackageWarning{pptslide}{Figure `#2' not found; drawing a placeholder}%
+    \begin{tikzpicture}
+      \draw[BorderGray, dashed, line width=0.8pt, fill=BgLight, rounded corners=2pt]
+        (0.4pt, 0.4pt) rectangle (\linewidth-0.4pt, #1\textheight-0.4pt);
+      \node[TextMuted, font=\fontsize{9}{11}\selectfont] at (0.5\linewidth, 0.5*#1\textheight)
+        {図: \detokenize{#2}（未生成）};
+    \end{tikzpicture}%
+  }\par}%
+}
+
+% コンポーネント6: 表紙（[plain] フレームの中で使う）
+% \begin{frame}[plain]\pptcover{タイトル}{サブタイトル}{日付・発表者}\end{frame}
+\newcommand{\pptcover}[3]{%
+  \begin{tikzpicture}[remember picture, overlay]
+    \fill[Accent] (current page.north west) rectangle ([xshift=6mm]current page.south west);
+    \node[anchor=west, text width=128mm, align=left, inner sep=0pt]
+      at ([xshift=20mm, yshift=4mm]current page.west) {%
+        {\fontsize{26}{32}\selectfont\bfseries\color{TextMain}#1\par}%
+        \vspace{0.8em}%
+        {\fontsize{13}{18}\selectfont\color{TextMuted}#2\par}%
+        \vspace{2.2em}%
+        {\color{Accent}\rule{24mm}{1.2pt}\par}%
+        \vspace{0.8em}%
+        {\fontsize{10}{14}\selectfont\color{TextMain}#3\par}%
+      };
+  \end{tikzpicture}%
+}
+
+\endinput
