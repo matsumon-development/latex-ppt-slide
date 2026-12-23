@@ -1,0 +1,119 @@
+% slides-template.tex — latex-ppt-slide スキルの雛形
+% 作業ディレクトリに slides.tex としてコピーし、内容に合わせて書き換える。
+% 使わないパターンのフレームは削除し、必要なパターンは複製して使う。
+\documentclass[aspectratio=169, 11pt]{beamer}
+\usepackage{pptslide}                 % アクセント色を変える場合: \usepackage[accent=0F766E]{pptslide}
+
+\title{新集計基盤の導入提案}  % フッター左に表示される
+\author{発表者名}
+\date{2026年12月22日}
+
+\begin{document}
+
+% ===== 表紙 =====
+\begin{frame}[plain]
+  \pptcover{新集計基盤の導入提案}{サブタイトル・目的を1行で}{2026年12月22日 ／ 発表者名}
+\end{frame}
+
+% ===== 比較・対比（左右2カラム） =====
+\sectioneyebrow{1. 現状と課題}
+\begin{frame}{1-1. 現行方式と新方式の比較}
+  \lead{新方式では、集計を夜間バッチからストリーム処理に切り替え、結果を即時に共有する。}
+  \begin{columns}[T, onlytextwidth]
+    \column{0.48\textwidth}
+    \begin{pptcard}{現行方式}
+      \begin{itemize}
+        \item 夜間バッチで前日分を集計
+        \item レポートは手作業で作成
+        \item 障害時は翌朝まで気付けない
+      \end{itemize}
+    \end{pptcard}
+    \column{0.48\textwidth}
+    \begin{pptcard}{新方式}
+      \begin{itemize}
+        \item ストリーム処理で即時に集計
+        \item ダッシュボードで自動共有
+        \item 異常を検知したら即時に通知
+      \end{itemize}
+    \end{pptcard}
+  \end{columns}
+\end{frame}
+
+% ===== 3要素の並列（番号バッジ付き3カラム） =====
+\begin{frame}{1-2. 移行の進め方}
+  \lead{移行は3段階で進め、各段階の完了条件を満たしてから次へ進む。}
+  \begin{columns}[T, onlytextwidth]
+    \column{0.31\textwidth}
+    \begin{pptcard}{\numbadge{01}\ 並行稼働}
+      新旧の集計結果を2週間突き合わせる。
+    \end{pptcard}
+    \column{0.31\textwidth}
+    \begin{pptcard}{\numbadge{02}\ 切り替え}
+      利用部門ごとに参照先を新方式へ切り替える。
+    \end{pptcard}
+    \column{0.31\textwidth}
+    \begin{pptcard}{\numbadge{03}\ 旧方式の停止}
+      夜間バッチを停止し、運用手順を更新する。
+    \end{pptcard}
+  \end{columns}
+\end{frame}
+
+% ===== アーキテクチャ（全面図解型） =====
+% 図は typst-fletcher-diagram スキルで先に生成する（目標 135mm × 54mm）
+\sectioneyebrow{2. アーキテクチャ}
+\begin{frame}{2-1. システムの全体構成}
+  \lead{本システムは、アプリサーバとデータベースサーバの2コンポーネントで構成する。}
+  \pptfigure[0.55]{figures/architecture.pdf}
+\end{frame}
+
+% ===== アーキテクチャ（左図・右解説型） =====
+% 図は typst-fletcher-diagram スキルで先に生成する（目標 88mm × 54mm）
+\begin{frame}{2-2. データの流れ}
+  \lead{集計結果はキャッシュを経由して配信し、データベースへの負荷を抑える。}
+  \begin{columns}[T, onlytextwidth]
+    \column{0.62\textwidth}
+    \pptfigure[0.55]{figures/dataflow.pdf}
+    \column{0.35\textwidth}
+    \begin{pptcard}{設計のポイント}
+      \begin{itemize}
+        \item 読み取りはキャッシュを優先
+        \item 書き込みは非同期で反映
+        \item 障害時は直接参照に切り替え
+      \end{itemize}
+    \end{pptcard}
+  \end{columns}
+\end{frame}
+
+% ===== 定量成果・サマリー（KPI ＋ 解説カード） =====
+\sectioneyebrow{3. 成果}
+\begin{frame}{3-1. 導入効果}
+  \lead{導入後3か月で、処理時間と運用工数を大きく削減した。}
+  \begin{columns}[T, onlytextwidth]
+    \column{0.31\textwidth}\kpibox{処理時間}{-42\%}{夜間バッチの平均}
+    \column{0.31\textwidth}\kpibox{障害件数}{3→0}{直近四半期}
+    \column{0.31\textwidth}\kpibox{運用工数}{-25h}{月あたり}
+  \end{columns}
+  \vspace{0.8em}
+  \begin{pptcard}{効果の要因}
+    集計の即時化により、障害を早期に検知して夜間対応がなくなった。
+  \end{pptcard}
+\end{frame}
+
+% ===== 表（booktabs） =====
+\begin{frame}{3-2. 処理時間の比較}
+  \lead{すべての処理で、新方式の処理時間が現行方式を下回った。}
+  \begin{center}
+    \renewcommand{\arraystretch}{1.25}
+    \begin{tabularx}{0.8\textwidth}{X r r r}
+      \toprule
+      \textbf{処理} & \textbf{現行} & \textbf{新方式} & \textbf{削減率} \\
+      \midrule
+      日次集計 & 60 分 & 35 分 & \textcolor{Accent}{\textbf{-42\%}} \\
+      月次レポート & 120 分 & 15 分 & \textcolor{Accent}{\textbf{-88\%}} \\
+      障害調査 & 90 分 & 30 分 & \textcolor{Accent}{\textbf{-67\%}} \\
+      \bottomrule
+    \end{tabularx}
+  \end{center}
+\end{frame}
+
+\end{document}
