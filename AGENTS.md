@@ -344,6 +344,7 @@ foreach ($s in "latex-ppt-slide", "typst-fletcher-diagram") {
 - 導入手順を変更した場合は、`README.md` の「インストール」節とこのファイルの両方を更新する。macOS と Windows の両方のコマンドをそろえて直す。
 - `assets/pptslide.sty` / `assets/slides-template.tex` を変更したら、`scripts/doctor.py` で試しビルドが通ることと、`scripts/build.py` で生成した PNG の見た目を確認する。マクロを追加・変更した場合は `SKILL.md` の「3. テンプレート」と `references/components.md` も更新する。
 - `scripts/*.py` は Python 3.9 以降の標準ライブラリだけで書き、macOS / Windows / Linux で動くようにする。パスは `os.path` で組み立て、外部コマンドは `subprocess` にリストで渡す（`shell=True` を使わない）。出力はパイプ時に UTF-8 にする（各スクリプトの `setup_stdout()` を参照）。
+- スクリプトの実行のために Python の仮想環境は用意しない。標準ライブラリだけで書いているので不要であり、利用者やエージェントに仮想環境の作成や `pip install` を求めない。外部パッケージが必要になった場合は、uv（スクリプト内に依存を書く PEP 723 と `uv run`）への移行を検討する。
 - `scripts/*.py` と `.github/scripts/*.py` には型ヒントを付け、`mypy --strict --python-version 3.9` が通るようにする（CI で確認している。`from __future__ import annotations` を使えば、3.9 でも `list[str]` や `str | None` と書ける）。
 - 改行コードは `.gitattributes` で LF に統一している。
 - `AGENTS.md` は 24,000 バイト以内に収める（Antigravity CLI はこれを超えるルールファイルを切り詰める）。

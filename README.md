@@ -14,7 +14,7 @@ IBM Bob / Claude Code / Antigravity CLI 用のスキルです。LuaLaTeX (Beamer
 | ツール | 用途 | macOS | Windows |
 | --- | --- | --- | --- |
 | Git | スキルの clone・更新 | `xcode-select --install` | `winget install --id Git.Git` |
-| Python 3.9 以降 | スクリプト（`init.py` / `build.py` / `doctor.py`）の実行。標準ライブラリのみ使用 | `xcode-select --install`（標準の `python3` は 3.9） | `winget install --id Python.Python.3.12` |
+| Python 3.9 以降 | スクリプト（`init.py` / `build.py` / `doctor.py`）の実行。標準ライブラリのみ使用し、仮想環境や `pip install` は不要 | `xcode-select --install`（標準の `python3` は 3.9） | `winget install --id Python.Python.3.12` |
 | TeX Live（LuaLaTeX） | スライドのビルド | `brew install --cask mactex-no-gui` | [install-tl-windows.exe](https://tug.org/texlive/windows.html) |
 | [Typst](https://github.com/typst/typst) | 子スキルでの図の生成（PNG 化も含む） | `brew install typst` | `winget install --id Typst.Typst` |
 | Poppler（`pdftoppm`）または Ghostscript | PDF → PNG 変換（視覚チェック） | `brew install poppler` | 不要（TeX Live 付属の `rungs` を使う） |
