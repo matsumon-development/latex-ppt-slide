@@ -24,7 +24,7 @@ allowed-tools: Read Write Edit Skill Bash(python3 */latex-ppt-slide/scripts/*) B
 | `<skill_dir>/scripts/doctor.py` | 依存ツールの確認と雛形の試しビルド | ビルドが環境の問題で失敗したときに実行する |
 | `<skill_dir>/references/components.md` | マクロの引数・色・寸法・パターン別のポイント | マクロの使い方や寸法を確かめたいときに読む |
 
-スクリプトは Python 3.9 以降（標準ライブラリのみ）で動く。以下のコマンド例の `python3` は、Windows では `python`（見つからない場合は `py -3`）に読み替える。
+スクリプトは Python 3.9 以降（標準ライブラリのみ）で動く。**Python の仮想環境は用意しない**。仮想環境の作成や `pip install` は不要なので行わず、PATH にある Python でそのまま実行する。以下のコマンド例の `python3` は、Windows では `python`（見つからない場合は `py -3`）に読み替える。
 
 ---
 
