@@ -1,7 +1,7 @@
 # pptslide.sty コンポーネント・リファレンス
 
 `assets/pptslide.sty` が提供するマクロ・環境と、レイアウトパターンごとの使い方の詳細。
-各パターンの動くコードは `assets/slides-template.tex` にある。
+マクロの仕様はここにまとめてあるので、`pptslide.sty` の中身は読まなくてよい。各パターンの動くコードは、`init.py` が新規作成した `slides.tex` に入っている。
 
 ## プリアンブル
 

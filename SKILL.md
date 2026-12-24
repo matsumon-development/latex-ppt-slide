@@ -15,14 +15,23 @@ allowed-tools: Read Write Edit Skill Bash(python3 */latex-ppt-slide/scripts/*) B
 
 以下、この `SKILL.md` があるディレクトリを `<skill_dir>` と書く（Claude Code ではスキル読み込み時に示されるベースディレクトリ。分からない場合は `.bob/skills/latex-ppt-slide`、`~/.bob/skills/latex-ppt-slide`、`~/.claude/skills/latex-ppt-slide` の順に探す）。
 
-| パス | 内容 | 使い方 |
+**実行・コピー専用のファイル（中身を読まない）**
+
+次のファイルは `Read` や `cat` などで開かず、コマンドの実行だけで使う。使い方・出力・終了コードはこの `SKILL.md` に書いてあり、中身を読んでもコンテキストを消費するだけである。例外は、ユーザーからスキル自体の修正や調査を頼まれた場合だけとする。
+
+| パス | 役割 | 使い方 |
 | --- | --- | --- |
-| `<skill_dir>/assets/pptslide.sty` | プリアンブル一式（色・ヘッダ・フッター・コンポーネント） | `init.py` が作業ディレクトリにコピーする。**編集しない** |
-| `<skill_dir>/assets/slides-template.tex` | 表紙と各レイアウトパターンのサンプルフレーム | `init.py` が `slides.tex` としてコピーする。それを書き換える |
-| `<skill_dir>/scripts/init.py` | テンプレートのコピー（既存の `slides.tex` は上書きしない） | 「5. 実行ワークフロー」の手順 3 で実行する |
-| `<skill_dir>/scripts/build.py` | ビルド → はみ出し警告の抽出 → PNG 化、`--clean` で後片付け | 「5. 実行ワークフロー」の手順 4・6 で実行する |
-| `<skill_dir>/scripts/doctor.py` | 依存ツールの確認と雛形の試しビルド | ビルドが環境の問題で失敗したときに実行する |
-| `<skill_dir>/references/components.md` | マクロの引数・色・寸法・パターン別のポイント | マクロの使い方や寸法を確かめたいときに読む |
+| `<skill_dir>/scripts/init.py` | テンプレートのコピー（既存の `slides.tex` は上書きしない） | `init.py slides.tex` |
+| `<skill_dir>/scripts/build.py` | ビルド → はみ出し警告の抽出 → PNG 化 | `build.py [--dpi N] [--no-preview] slides.tex`、後片付けは `build.py --clean slides.tex` |
+| `<skill_dir>/scripts/doctor.py` | 依存ツールの確認と雛形の試しビルド（引数なし） | ビルドが環境の問題で失敗したときに実行する |
+| `<skill_dir>/assets/pptslide.sty` | プリアンブル一式（色・ヘッダ・フッター・コンポーネント） | `init.py` がコピーする。**編集もしない**。マクロの仕様は `references/components.md` で確かめる |
+| `<skill_dir>/assets/slides-template.tex` | 表紙と各レイアウトパターンのサンプルフレーム | `init.py` が `slides.tex` としてコピーする。読むのはコピー後の `slides.tex` だけにする（既存の `slides.tex` に無いパターンを追加するときだけ、このファイルを読んでよい） |
+
+**必要なときに読むファイル**
+
+| パス | 内容 | 読む場面 |
+| --- | --- | --- |
+| `<skill_dir>/references/components.md` | マクロの引数・色・寸法・パターン別のポイント | マクロの使い方や寸法を確かめたいとき |
 
 スクリプトは Python 3.9 以降（標準ライブラリのみ）で動く。**Python の仮想環境は用意しない**。仮想環境の作成や `pip install` は不要なので行わず、PATH にある Python でそのまま実行する。以下のコマンド例の `python3` は、Windows では `python`（見つからない場合は `py -3`）に読み替える。
 
@@ -98,7 +107,7 @@ python3 <skill_dir>/scripts/init.py slides.tex
 
 ## 4. スライドパターン設計ガイド
 
-内容に応じて以下のレイアウトパターンを使い分け、単調なページ連続を避ける。各パターンのコードは `slides-template.tex` にあるので、該当するフレームを複製して書き換え、使わないフレームは削除する。
+内容に応じて以下のレイアウトパターンを使い分け、単調なページ連続を避ける。各パターンのコードは `init.py` がコピーした `slides.tex` に入っているので、該当するフレームを複製して書き換え、使わないフレームは削除する。
 
 | パターン | 使う場面 | 構成 |
 | --- | --- | --- |
@@ -130,8 +139,10 @@ python3 <skill_dir>/scripts/init.py slides.tex
    python3 <skill_dir>/scripts/build.py slides.tex
    ```
    - 総ページ数を確定させるための複数回のコンパイル、警告の抽出、`preview_page-*.png` の生成までを行う。
+   - 終了コード `0`: 警告なし。手順 5 に進む。
    - 終了コード `1`（ビルド失敗）: 表示されたエラー箇所を修正して再実行する。`lualatex` が見つからない、パッケージが無いなど環境の問題に見える場合は `python3 <skill_dir>/scripts/doctor.py` を実行して原因を確かめ、ユーザーに伝える。
    - スクリプトが `Operation not permitted` で読めない、lualatex がフォントキャッシュに書き込めないなどの場合は、Antigravity CLI などのサンドボックスで外部のパスへのアクセスが遮断されている。回避策を探し続けず、`~/.bob/skills` と `~/Library/texlive`（Windows では `~/.texlive<年>`） を許可して起動し直すよう（Antigravity CLI では `agy --add-dir <パス>`）ユーザーに伝える。
+   - 終了コード `64`: 引数の誤り、または `.tex` が見つからない。コマンドとパスを直す。
    - 終了コード `2`（警告あり）: 一覧のページ番号（推定）を手がかりに修正する。
      - `Overfull \vbox`（縦のはみ出し）・`Overfull \hbox`（横のはみ出し）: 文章量を削る、2枚に分割する、`\pptfigure` の高さを下げる。
      - `Figure ... not found`: 図が未生成。手順 2 に戻る。
